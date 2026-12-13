@@ -353,14 +353,16 @@
                     </a>
 
                     <div class="trip-card-meta">
-                        {% if first_leg %}
+                        {% if trip.start_date %}
                         <span class="trip-card-meta-item">
-                    <i class="ti ti-calendar" aria-hidden="true"></i>
-                    {{ first_leg.start_date }}
-                    {%- if last_leg and last_leg.end_date != first_leg.start_date %}
-                      &ndash;{{ last_leg.end_date }}
-                    {%- endif %}
-                  </span>
+                            <i class="ti ti-calendar" aria-hidden="true"></i>
+                            {{ trip.start_date.strftime('%d %b') }}
+                            {%- if trip.end_date != trip.start_date %}
+                            &ndash; {{ trip.end_date.strftime('%d %b %Y') }}
+                            {%- else %}
+                            {{ trip.start_date.strftime(' %Y') }}
+                            {%- endif %}
+                        </span>
                         {% endif %}
 
                         <span class="trip-card-meta-item">

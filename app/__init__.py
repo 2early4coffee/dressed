@@ -52,6 +52,21 @@ def create_app(env: str = None) -> Flask:
     from app.auth.routes import auth as auth_blueprint
     app.register_blueprint(auth_blueprint)
 
+    # Health check for UptimeRobot: touches the database so Supabase sees
+    # activity and doesn't pause the project. Defined on the app (not the
+    # main blueprint) so it skips the anonymous-session hooks and doesn't
+    # create a new session row on every ping.
+    from sqlalchemy import text
+
+    @app.route("/healthz")
+    def healthz():
+        try:
+            db.session.execute(text("SELECT 1"))
+            return {"status": "ok"}, 200
+        except Exception:
+            db.session.rollback()
+            return {"status": "db_unavailable"}, 503
+
     # Configure logging
     _configure_logging(app)
 

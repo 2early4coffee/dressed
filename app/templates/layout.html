@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="{% block meta_description %}Dressed — weather-aware outfit advice and trip packing lists.{% endblock %}">
+    <meta name="description" content="{% block meta_description %}Dressed: weather-aware outfit advice and trip packing lists.{% endblock %}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{% block title %}Dressed{% endblock %} — Dressed</title>
+    <title>{% block title %}Dressed{% endblock %} | Dressed</title>
 
     {# Favicon #}
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👕</text></svg>">
@@ -21,6 +21,44 @@
 
     {# App CSS #}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+
+    {# Cookie notice styles #}
+    <style>
+        .cookie-banner {
+            position: fixed;
+            left: 50%;
+            bottom: var(--sp-4, 1rem);
+            transform: translateX(-50%);
+            z-index: 300;
+            width: calc(100% - 2rem);
+            max-width: 720px;
+            display: flex;
+            align-items: center;
+            gap: var(--sp-4, 1rem);
+            padding: var(--sp-4, 1rem) var(--sp-5, 1.25rem);
+            background: var(--bg, #fff);
+            border: 1px solid var(--border, #dfe9e3);
+            border-radius: var(--r-lg, 16px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+        }
+        .cookie-banner[hidden] { display: none; }
+        .cookie-banner-icon { font-size: 1.4rem; color: var(--green-600, #2d7a52); flex-shrink: 0; }
+        .cookie-banner-text { flex: 1; font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary, #3c5247); }
+        .cookie-banner-text strong { color: var(--text-primary, #14261d); }
+        .cookie-banner-actions { display: flex; gap: var(--sp-2, 0.5rem); flex-shrink: 0; }
+        @media (max-width: 600px) {
+            .cookie-banner { flex-direction: column; align-items: stretch; text-align: left; }
+            .cookie-banner-icon { display: none; }
+            .cookie-banner-actions { justify-content: flex-end; }
+        }
+        .footer-link-button {
+            background: none;
+            border: none;
+            padding: 0;
+            font: inherit;
+            cursor: pointer;
+        }
+    </style>
 
     {% block extra_head %}{% endblock %}
 </head>
@@ -144,9 +182,26 @@
             {% if not user %}
             <a href="{{ url_for('auth.register') }}" class="footer-link">Sign up</a>
             {% endif %}
+            <button type="button" class="footer-link footer-link-button" id="cookie-settings-btn">Cookie settings</button>
         </nav>
     </div>
 </footer>
+
+{# Cookie notice: shown until the visitor chooses. The choice is stored in the
+dressed_cookie_consent cookie so the server can read it too. #}
+<div class="cookie-banner" id="cookie-banner" role="region" aria-label="Cookie notice"
+     {% if request.cookies.get('dressed_cookie_consent') %}hidden{% endif %}>
+<i class="ti ti-cookie cookie-banner-icon" aria-hidden="true"></i>
+<p class="cookie-banner-text">
+    <strong>We use cookies.</strong>
+    Essential ones keep you signed in and remember your trips on this browser.
+    With your OK, we'll also remember the last city you searched.
+</p>
+<div class="cookie-banner-actions">
+    <button type="button" class="btn btn-ghost btn-sm" data-consent="essential">Essential only</button>
+    <button type="button" class="btn btn-primary btn-sm" data-consent="all">Accept all</button>
+</div>
+</div>
 
 {# JavaScript modules #}
 <script src="{{ url_for('static', filename='js/csrf.js') }}" defer></script>
@@ -190,6 +245,38 @@
                 toggle.focus();
             }
         });
+    })();
+
+    // Cookie notice
+    (function () {
+        const banner = document.getElementById('cookie-banner');
+        if (!banner) return;
+
+        function setCookie(name, value, maxAgeSeconds) {
+            let c = name + '=' + value + '; Max-Age=' + maxAgeSeconds + '; Path=/; SameSite=Lax';
+            if (location.protocol === 'https:') c += '; Secure';
+            document.cookie = c;
+        }
+
+        banner.querySelectorAll('[data-consent]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const choice = btn.dataset.consent;           // "all" or "essential"
+                setCookie('dressed_cookie_consent', choice, 365 * 24 * 60 * 60);
+                if (choice === 'essential') {
+                    setCookie('dressed_last_city', '', 0);    // forget the remembered city
+                }
+                banner.hidden = true;
+            });
+        });
+
+        const settingsBtn = document.getElementById('cookie-settings-btn');
+        if (settingsBtn) {
+            settingsBtn.addEventListener('click', function () {
+                banner.hidden = false;
+                const first = banner.querySelector('[data-consent]');
+                if (first) first.focus();
+            });
+        }
     })();
 
     // Flash message dismiss

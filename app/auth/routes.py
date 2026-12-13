@@ -78,8 +78,7 @@ def _migrate_anon_data(anon_token: str, user_id: int) -> None:
 
 
 def _migrate_anon_trips(anon_token: str, user_id: int) -> None:
-    """On login to an existing account: move trips and feedback made while
-    signed out onto the account. The account keeps its own preferences."""
+    """On login to an existing account: move trips and feedback made while signed out onto the account. The account keeps its own preferences."""
     try:
         Trip.query.filter_by(session_token=anon_token).update(
             {"user_id": user_id, "session_token": None},
@@ -105,6 +104,32 @@ def _safe_next() -> str:
     return ""
 
 
+WARDROBE_CHOICES = {"menswear", "womenswear", "both", "neutral"}
+
+
+def _anon_wardrobe() -> str:
+    """The wardrobe a visitor already picked on the homepage, if any."""
+    anon_token = request.cookies.get("dressed_anon_token")
+    if not anon_token:
+        return ""
+    profile = Profile.query.filter_by(session_token=anon_token).first()
+    return profile.wardrobe_pref if profile else ""
+
+
+def _save_wardrobe(user_id: int, value: str) -> None:
+    """Store the wardrobe chosen at sign-up on the new account's profile."""
+    try:
+        profile = Profile.query.filter_by(user_id=user_id).first()
+        if profile:
+            profile.wardrobe_pref = value
+        else:
+            db.session.add(Profile(user_id=user_id, wardrobe_pref=value))
+        db.session.commit()
+    except SQLAlchemyError as e:
+        db.session.rollback()
+        logger.error("Saving wardrobe at sign-up failed: %s", e)
+
+
 def _validate_password(password: str) -> list[str]:
     errors = []
     if len(password) < 8:
@@ -121,7 +146,11 @@ def _validate_password(password: str) -> list[str]:
 def register():
     if getattr(g, 'user_id', None):
         return redirect(url_for("main.index"))
-    return render_template("register.html")
+    return render_template(
+        "register.html",
+        wardrobe = _anon_wardrobe(),
+        next_url = _safe_next(),
+    )
 
 
 @auth.route("/register", methods=["POST"])
@@ -129,6 +158,7 @@ def register_post():
     username    = request.form.get("username", "").strip().lower()
     password    = request.form.get("password", "")
     confirm     = request.form.get("confirm",  "")
+    wardrobe    = request.form.get("wardrobe_pref", "")
 
     errors = []
 
@@ -153,8 +183,18 @@ def register_post():
     if password and password != confirm:
         errors.append("Passwords do not match.")
 
+    # Wardrobe validation
+    if wardrobe not in WARDROBE_CHOICES:
+        errors.append("Please choose what you usually wear.")
+
     if errors:
-        return render_template("register.html", errors=errors, username=username)
+        return render_template(
+            "register.html",
+            errors   = errors,
+            username = username,
+            wardrobe = wardrobe,
+            next_url = _safe_next(),
+        )
 
     # Create user
     new_user = User(
@@ -172,12 +212,17 @@ def register_post():
             "register.html",
             errors   = ["Account creation failed. Please try again."],
             username = username,
+            wardrobe = wardrobe,
+            next_url = _safe_next(),
         )
 
     # Migrate anonymous session data
     anon_token = request.cookies.get("dressed_anon_token")
     if anon_token:
         _migrate_anon_data(anon_token, new_user.id)
+
+    # Save the wardrobe they chose on the form (overrides any homepage pick)
+    _save_wardrobe(new_user.id, wardrobe)
 
     # Log the user in
     session.clear()
@@ -187,8 +232,7 @@ def register_post():
     logger.info("New user registered: %s", username)
     flash("Welcome to Dressed! Your account has been created.", "success")
 
-    # Back to the page they came from (e.g. their packing list), otherwise
-    # to profile setup so they can set preferences immediately
+    # Back to the page they came from (e.g. their packing list), otherwise to profile setup so they can set preferences immediately
     return redirect(_safe_next() or url_for("main.profile"))
 
 # Login
@@ -244,7 +288,6 @@ def login_post():
     logger.info("User logged in: %s", username)
 
     # Redirect to the page they were trying to reach, or home
-    # (_safe_next only allows relative URLs, preventing open redirects)
     return redirect(_safe_next() or url_for("main.index"))
 
 # Logout

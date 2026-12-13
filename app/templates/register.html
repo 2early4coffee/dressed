@@ -123,6 +123,57 @@
         flex-shrink: 0;
         margin-top: 0.1em;
     }
+
+    /* Wardrobe choice */
+    .wardrobe-fieldset {
+        border: none;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+    }
+
+    .wardrobe-fieldset legend { padding: 0; }
+
+    .wardrobe-pills {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--sp-2);
+        margin-top: var(--sp-2);
+    }
+
+    .wardrobe-pills input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .wardrobe-pills label {
+        display: block;
+        text-align: center;
+        padding: 0.55rem 0.75rem;
+        border-radius: var(--r-full);
+        border: 1.5px solid var(--border);
+        background: rgba(255,255,255,0.85);
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: border-color var(--tx-fast), background var(--tx-fast), color var(--tx-fast);
+    }
+
+    .wardrobe-pills label:hover { border-color: var(--green-500); color: var(--green-700); }
+
+    .wardrobe-pills input:checked + label {
+        border-color: var(--green-600);
+        background: var(--green-50);
+        color: var(--green-700);
+        font-weight: 600;
+    }
+
+    .wardrobe-pills input:focus-visible + label {
+        outline: 2px solid var(--green-500);
+        outline-offset: 2px;
+    }
 </style>
 {% endblock %}
 
@@ -237,6 +288,31 @@
                     </div>
                 </div>
 
+                {# Wardrobe #}
+                {% set wardrobe_choices = [
+                ('menswear',   'Menswear'),
+                ('womenswear', 'Womenswear'),
+                ('both',       'A mix of both'),
+                ('neutral',    'No preference'),
+                ] %}
+                <fieldset class="form-group wardrobe-fieldset">
+                    <legend class="form-label">What do you usually wear?</legend>
+                    <div class="wardrobe-pills">
+                        {% for value, label in wardrobe_choices %}
+                        <input type="radio" name="wardrobe_pref" id="wp-{{ value }}" value="{{ value }}"
+                               {% if wardrobe == value %}checked{% endif %}>
+                        <label for="wp-{{ value }}">{{ label }}</label>
+                        {% endfor %}
+                    </div>
+                    <p class="password-hint">Shapes the clothes we suggest. You can switch it any time.</p>
+                </fieldset>
+
+                {# Where to go after sign-up (e.g. back to a packing list) #}
+                <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+                {# Required by CSRF protection (on in production) #}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                 <button type="submit" class="btn btn-primary btn-block btn-lg">
                     <i class="ti ti-user-plus" aria-hidden="true"></i>
                     Create account
@@ -247,7 +323,7 @@
 
         <div class="auth-footer">
             Already have an account?
-            <a href="{{ url_for('auth.login') }}">Sign in</a>
+            <a href="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}">Sign in</a>
         </div>
 
     </div>

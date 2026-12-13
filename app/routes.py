@@ -684,7 +684,7 @@ def api_outfit():
     outfit["city_name"]    = city   # real name from geocoder; "" if reverse geocode failed
 
     response = make_response(jsonify(outfit))
-    if city:
+    if city and request.cookies.get("dressed_cookie_consent") == "all":
         response.set_cookie(
             "dressed_last_city", city,
             max_age=7 * 24 * 60 * 60,

@@ -323,7 +323,7 @@
 
                     <input type="radio" name="wardrobe_pref" id="wp-both" value="both"
                            {% if profile.wardrobe_pref == 'both' %}checked{% endif %}>
-                    <label for="wp-both">Both</label>
+                    <label for="wp-both">A mix of both</label>
 
                     <input type="radio" name="wardrobe_pref" id="wp-neutral" value="neutral"
                            {% if profile.wardrobe_pref == 'neutral' or not profile.wardrobe_pref %}checked{% endif %}>
@@ -445,6 +445,7 @@
                 Saved to your account
             </p>
             {% endif %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <button type="submit" class="btn btn-primary">
                 <i class="ti ti-check" aria-hidden="true"></i>

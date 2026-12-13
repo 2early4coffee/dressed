@@ -11,6 +11,7 @@ DEFAULT_PROFILE = {
     "layering_pref":      "minimal",
     "default_trip_mode":  "regular",
     "default_activities": [],
+    "modest_dress":       False,
 }
 
 # Layer 1 - Temperature tier
@@ -40,86 +41,92 @@ def get_temp_tier(temp_c: float, sensitivity: str = "neutral") -> str:
     return "cold"
 
 # Layer 2 - Base outfit matrix
+# Wardrobe options:
+#   neutral    - "No preference": unisex pieces anyone wears
+#   menswear   - menswear pieces
+#   womenswear - womenswear pieces, including dresses
+#   both       - "A mix of both": mixes pieces from each in one outfit
+# Footwear: heels or flats in warm weather; closed shoes or boots when cool or cold.
 BASE_OUTFITS = {
-    #hot weather
-    ("hot", "casual",       "neutral"):    ["lightweight_tee",   "shorts",          "sandals"],
-    ("hot", "casual",       "menswear"):   ["lightweight_tee",   "chino_shorts",    "loafers"],
-    ("hot", "casual",       "womenswear"): ["cotton_top",        "linen_shorts",    "sandals"],
-    ("hot", "casual",       "both"):       ["lightweight_tee",   "linen_shorts",    "sandals"],
+    # hot weather
+    ("hot", "casual",       "neutral"):    ["lightweight_tee",   "shorts",            "sandals"],
+    ("hot", "casual",       "menswear"):   ["lightweight_tee",   "chino_shorts",      "loafers"],
+    ("hot", "casual",       "womenswear"): ["summer_dress",      "sandals"],
+    ("hot", "casual",       "both"):       ["cotton_top",        "chino_shorts",      "sandals"],
 
-    ("hot", "smart_casual", "neutral"):    ["linen_shirt",       "chinos",          "clean_sneakers"],
-    ("hot", "smart_casual", "menswear"):   ["linen_shirt",       "chinos",          "loafers"],
-    ("hot", "smart_casual", "womenswear"): ["blouse",            "linen_trousers",  "sandals"],
-    ("hot", "smart_casual", "both"):       ["linen_shirt",       "chinos",          "clean_sneakers"],
+    ("hot", "smart_casual", "neutral"):    ["linen_shirt",       "chinos",            "clean_sneakers"],
+    ("hot", "smart_casual", "menswear"):   ["linen_shirt",       "chinos",            "loafers"],
+    ("hot", "smart_casual", "womenswear"): ["blouse",            "linen_trousers",    "flats"],
+    ("hot", "smart_casual", "both"):       ["blouse",            "chinos",            "loafers"],
 
-    ("hot", "formal",       "neutral"):    ["light_dress_shirt", "linen_trousers",  "loafers"],
-    ("hot", "formal",       "menswear"):   ["light_dress_shirt", "linen_trousers",  "loafers"],
-    ("hot", "formal",       "womenswear"): ["blouse",            "tailored_trousers","heels"],
-    ("hot", "formal",       "both"):       ["light_dress_shirt", "linen_trousers",  "loafers"],
+    ("hot", "formal",       "neutral"):    ["linen_shirt",       "linen_trousers",    "loafers"],
+    ("hot", "formal",       "menswear"):   ["light_dress_shirt", "linen_trousers",    "loafers"],
+    ("hot", "formal",       "womenswear"): ["shirt_dress",       "flats"],
+    ("hot", "formal",       "both"):       ["blouse",            "linen_trousers",    "loafers"],
 
     # warm weather
-    ("warm", "casual",       "neutral"):    ["fitted_tee",        "chinos",          "clean_sneakers"],
-    ("warm", "casual",       "menswear"):   ["fitted_tee",        "slim_jeans",      "clean_sneakers"],
-    ("warm", "casual",       "womenswear"): ["fitted_tee",        "midi_skirt",      "sandals"],
-    ("warm", "casual",       "both"):       ["fitted_tee",        "chinos",          "clean_sneakers"],
+    ("warm", "casual",       "neutral"):    ["fitted_tee",       "chinos",            "clean_sneakers"],
+    ("warm", "casual",       "menswear"):   ["fitted_tee",       "slim_jeans",        "clean_sneakers"],
+    ("warm", "casual",       "womenswear"): ["fitted_tee",       "midi_skirt",        "sandals"],
+    ("warm", "casual",       "both"):       ["cotton_top",       "slim_jeans",        "clean_sneakers"],
 
-    ("warm", "smart_casual", "neutral"):    ["cotton_shirt",      "chinos",          "clean_sneakers"],
-    ("warm", "smart_casual", "menswear"):   ["cotton_shirt",      "slim_trousers",   "loafers"],
-    ("warm", "smart_casual", "womenswear"): ["blouse",            "chinos",          "clean_sneakers"],
-    ("warm", "smart_casual", "both"):       ["cotton_shirt",      "chinos",          "loafers"],
+    ("warm", "smart_casual", "neutral"):    ["cotton_shirt",     "chinos",            "clean_sneakers"],
+    ("warm", "smart_casual", "menswear"):   ["cotton_shirt",     "slim_trousers",     "loafers"],
+    ("warm", "smart_casual", "womenswear"): ["wrap_dress",       "flats"],
+    ("warm", "smart_casual", "both"):       ["blouse",           "slim_trousers",     "loafers"],
 
-    ("warm", "formal",       "neutral"):    ["dress_shirt",       "dress_trousers",  "oxford_shoes"],
-    ("warm", "formal",       "menswear"):   ["dress_shirt",       "dress_trousers",  "oxford_shoes"],
-    ("warm", "formal",       "womenswear"): ["blouse",            "tailored_trousers","heels"],
-    ("warm", "formal",       "both"):       ["dress_shirt",       "dress_trousers",  "oxford_shoes"],
+    ("warm", "formal",       "neutral"):    ["cotton_shirt",     "tailored_trousers", "loafers"],
+    ("warm", "formal",       "menswear"):   ["dress_shirt",      "dress_trousers",    "oxford_shoes"],
+    ("warm", "formal",       "womenswear"): ["blouse",           "tailored_trousers", "heels"],
+    ("warm", "formal",       "both"):       ["blouse",           "dress_trousers",    "loafers"],
 
     # mild weather
-    ("mild", "casual",       "neutral"):    ["fitted_tee",        "light_overshirt", "slim_jeans",      "trainers"],
-    ("mild", "casual",       "menswear"):   ["fitted_tee",        "light_overshirt", "slim_jeans",      "trainers"],
-    ("mild", "casual",       "womenswear"): ["fitted_tee",        "cardigan",        "slim_jeans",      "clean_sneakers"],
-    ("mild", "casual",       "both"):       ["fitted_tee",        "light_overshirt", "slim_jeans",      "trainers"],
+    ("mild", "casual",       "neutral"):    ["fitted_tee",       "light_overshirt",   "slim_jeans",        "trainers"],
+    ("mild", "casual",       "menswear"):   ["fitted_tee",       "light_overshirt",   "slim_jeans",        "trainers"],
+    ("mild", "casual",       "womenswear"): ["fitted_tee",       "cardigan",          "slim_jeans",        "clean_sneakers"],
+    ("mild", "casual",       "both"):       ["fitted_tee",       "cardigan",          "chinos",            "trainers"],
 
-    ("mild", "smart_casual", "neutral"):    ["cotton_shirt",      "chinos",          "clean_sneakers"],
-    ("mild", "smart_casual", "menswear"):   ["cotton_shirt",      "chinos",          "loafers"],
-    ("mild", "smart_casual", "womenswear"): ["blouse",            "slim_trousers",   "clean_sneakers"],
-    ("mild", "smart_casual", "both"):       ["cotton_shirt",      "chinos",          "clean_sneakers"],
+    ("mild", "smart_casual", "neutral"):    ["cotton_shirt",     "chinos",            "clean_sneakers"],
+    ("mild", "smart_casual", "menswear"):   ["cotton_shirt",     "chinos",            "loafers"],
+    ("mild", "smart_casual", "womenswear"): ["blouse",           "slim_trousers",     "flats"],
+    ("mild", "smart_casual", "both"):       ["blouse",           "chinos",            "loafers"],
 
-    ("mild", "formal",       "neutral"):    ["dress_shirt",       "blazer",          "dress_trousers",  "oxford_shoes"],
-    ("mild", "formal",       "menswear"):   ["dress_shirt",       "blazer",          "dress_trousers",  "oxford_shoes"],
-    ("mild", "formal",       "womenswear"): ["blouse",            "blazer",          "tailored_trousers","heels"],
-    ("mild", "formal",       "both"):       ["dress_shirt",       "blazer",          "dress_trousers",  "oxford_shoes"],
+    ("mild", "formal",       "neutral"):    ["cotton_shirt",     "blazer",            "tailored_trousers", "loafers"],
+    ("mild", "formal",       "menswear"):   ["dress_shirt",      "blazer",            "dress_trousers",    "oxford_shoes"],
+    ("mild", "formal",       "womenswear"): ["shirt_dress",      "blazer",            "loafers"],
+    ("mild", "formal",       "both"):       ["blouse",           "blazer",            "dress_trousers",    "oxford_shoes"],
 
     # cool weather
-    ("cool", "casual",       "neutral"):    ["long_sleeve_tee",   "slim_jeans",      "trainers"],
-    ("cool", "casual",       "menswear"):   ["long_sleeve_tee",   "slim_jeans",      "trainers"],
-    ("cool", "casual",       "womenswear"): ["knit_top",          "slim_jeans",      "ankle_boots"],
-    ("cool", "casual",       "both"):       ["long_sleeve_tee",   "slim_jeans",      "trainers"],
+    ("cool", "casual",       "neutral"):    ["long_sleeve_tee",  "slim_jeans",        "trainers"],
+    ("cool", "casual",       "menswear"):   ["long_sleeve_tee",  "slim_jeans",        "trainers"],
+    ("cool", "casual",       "womenswear"): ["knit_top",         "slim_jeans",        "ankle_boots"],
+    ("cool", "casual",       "both"):       ["knit_top",         "chinos",            "trainers"],
 
-    ("cool", "smart_casual", "neutral"):    ["cotton_shirt",      "light_jacket",    "slim_trousers",   "loafers"],
-    ("cool", "smart_casual", "menswear"):   ["cotton_shirt",      "light_jacket",    "slim_trousers",   "loafers"],
-    ("cool", "smart_casual", "womenswear"): ["blouse",            "cardigan",        "slim_trousers",   "ankle_boots"],
-    ("cool", "smart_casual", "both"):       ["cotton_shirt",      "light_jacket",    "slim_trousers",   "loafers"],
+    ("cool", "smart_casual", "neutral"):    ["cotton_shirt",     "light_jacket",      "slim_trousers",     "loafers"],
+    ("cool", "smart_casual", "menswear"):   ["cotton_shirt",     "light_jacket",      "slim_trousers",     "loafers"],
+    ("cool", "smart_casual", "womenswear"): ["knit_dress",       "tights",            "light_jacket",      "ankle_boots"],
+    ("cool", "smart_casual", "both"):       ["blouse",           "light_jacket",      "slim_trousers",     "ankle_boots"],
 
-    ("cool", "formal",       "neutral"):    ["dress_shirt",       "blazer",          "dress_trousers",  "oxford_shoes"],
-    ("cool", "formal",       "menswear"):   ["dress_shirt",       "blazer",          "dress_trousers",  "oxford_shoes"],
-    ("cool", "formal",       "womenswear"): ["blouse",            "blazer",          "tailored_trousers","heels"],
-    ("cool", "formal",       "both"):       ["dress_shirt",       "blazer",          "dress_trousers",  "oxford_shoes"],
+    ("cool", "formal",       "neutral"):    ["cotton_shirt",     "blazer",            "tailored_trousers", "loafers"],
+    ("cool", "formal",       "menswear"):   ["dress_shirt",      "blazer",            "dress_trousers",    "oxford_shoes"],
+    ("cool", "formal",       "womenswear"): ["blouse",           "blazer",            "tailored_trousers", "ankle_boots"],
+    ("cool", "formal",       "both"):       ["blouse",           "blazer",            "dress_trousers",    "oxford_shoes"],
 
     # cold weather
-    ("cold", "casual",       "neutral"):    ["thermal_base",      "knit_sweater",    "slim_jeans",      "boots"],
-    ("cold", "casual",       "menswear"):   ["thermal_base",      "knit_sweater",    "slim_jeans",      "boots"],
-    ("cold", "casual",       "womenswear"): ["thermal_base",      "knit_sweater",    "slim_jeans",      "ankle_boots"],
-    ("cold", "casual",       "both"):       ["thermal_base",      "knit_sweater",    "slim_jeans",      "boots"],
+    ("cold", "casual",       "neutral"):    ["thermal_base",     "knit_sweater",      "slim_jeans",        "boots",        "warm_coat"],
+    ("cold", "casual",       "menswear"):   ["thermal_base",     "knit_sweater",      "slim_jeans",        "boots",        "warm_coat"],
+    ("cold", "casual",       "womenswear"): ["thermal_base",     "knit_sweater",      "slim_jeans",        "ankle_boots",  "warm_coat"],
+    ("cold", "casual",       "both"):       ["thermal_base",     "cardigan",          "slim_jeans",        "boots",        "warm_coat"],
 
-    ("cold", "smart_casual", "neutral"):    ["dress_shirt",       "knit_sweater",    "slim_trousers",   "loafers",   "light_jacket"],
-    ("cold", "smart_casual", "menswear"):   ["dress_shirt",       "knit_sweater",    "slim_trousers",   "loafers",   "light_jacket"],
-    ("cold", "smart_casual", "womenswear"): ["blouse",            "knit_sweater",    "slim_trousers",   "ankle_boots","light_jacket"],
-    ("cold", "smart_casual", "both"):       ["dress_shirt",       "knit_sweater",    "slim_trousers",   "loafers",   "light_jacket"],
+    ("cold", "smart_casual", "neutral"):    ["cotton_shirt",     "knit_sweater",      "slim_trousers",     "boots",        "warm_coat"],
+    ("cold", "smart_casual", "menswear"):   ["dress_shirt",      "knit_sweater",      "slim_trousers",     "oxford_shoes", "warm_coat"],
+    ("cold", "smart_casual", "womenswear"): ["blouse",           "knit_sweater",      "slim_trousers",     "ankle_boots",  "warm_coat"],
+    ("cold", "smart_casual", "both"):       ["blouse",           "knit_sweater",      "slim_trousers",     "oxford_shoes", "warm_coat"],
 
-    ("cold", "formal",       "neutral"):    ["dress_shirt",       "blazer",          "dress_trousers",  "oxford_shoes","light_jacket"],
-    ("cold", "formal",       "menswear"):   ["dress_shirt",       "blazer",          "dress_trousers",  "oxford_shoes","light_jacket"],
-    ("cold", "formal",       "womenswear"): ["blouse",            "blazer",          "tailored_trousers","heels",     "light_jacket"],
-    ("cold", "formal",       "both"):       ["dress_shirt",       "blazer",          "dress_trousers",  "oxford_shoes","light_jacket"],
+    ("cold", "formal",       "neutral"):    ["cotton_shirt",     "blazer",            "tailored_trousers", "ankle_boots",  "warm_coat"],
+    ("cold", "formal",       "menswear"):   ["dress_shirt",      "blazer",            "dress_trousers",    "oxford_shoes", "warm_coat"],
+    ("cold", "formal",       "womenswear"): ["blouse",           "blazer",            "tailored_trousers", "ankle_boots",  "warm_coat"],
+    ("cold", "formal",       "both"):       ["blouse",           "blazer",            "dress_trousers",    "oxford_shoes", "warm_coat"],
 }
 
 # Fallback outfit when a specific key is not in BASE_OUTFITS.
@@ -128,7 +135,7 @@ FALLBACK_OUTFIT = {
     "warm": ["cotton_shirt",    "chinos",     "clean_sneakers"],
     "mild": ["cotton_shirt",    "chinos",     "clean_sneakers"],
     "cool": ["cotton_shirt",    "light_jacket","slim_trousers",  "loafers"],
-    "cold": ["knit_sweater",    "slim_jeans", "boots"],
+    "cold": ["knit_sweater",    "slim_jeans", "boots",          "warm_coat"],
 }
 
 
@@ -172,12 +179,18 @@ ITEM_DISPLAY_NAMES = {
     "linen_trousers":     "Linen trousers",
     "tailored_trousers":  "Tailored trousers",
     "midi_skirt":         "Midi skirt",
+    "tights":             "Tights",
+    "summer_dress":       "Summer dress",
+    "wrap_dress":         "Wrap dress",
+    "shirt_dress":        "Shirt dress",
+    "knit_dress":         "Knit dress",
     "sandals":            "Sandals",
     "loafers":            "Loafers",
     "clean_sneakers":     "Clean sneakers",
     "trainers":           "Trainers",
     "oxford_shoes":       "Oxford shoes",
     "heels":              "Heels",
+    "flats":              "Flats",
     "ankle_boots":        "Ankle boots",
     "boots":              "Boots",
     "light_overshirt":    "Light overshirt",
@@ -185,6 +198,7 @@ ITEM_DISPLAY_NAMES = {
     "knit_sweater":       "Knit sweater",
     "blazer":             "Blazer",
     "light_jacket":       "Light jacket",
+    "warm_coat":          "Warm coat",
     # Weather modifiers
     "compact_umbrella":   "Compact umbrella",
     "sunglasses":         "Sunglasses",
@@ -225,6 +239,11 @@ ITEM_CATEGORIES = {
     "linen_trousers":     "bottoms",
     "tailored_trousers":  "bottoms",
     "midi_skirt":         "bottoms",
+    "tights":             "bottoms",
+    "summer_dress":       "dresses",
+    "wrap_dress":         "dresses",
+    "shirt_dress":        "dresses",
+    "knit_dress":         "dresses",
     "quick_dry_trousers": "bottoms",
     "sandals":            "shoes",
     "loafers":            "shoes",
@@ -232,6 +251,7 @@ ITEM_CATEGORIES = {
     "trainers":           "shoes",
     "oxford_shoes":       "shoes",
     "heels":              "shoes",
+    "flats":              "shoes",
     "ankle_boots":        "shoes",
     "boots":              "shoes",
     "light_overshirt":    "layers",
@@ -239,6 +259,7 @@ ITEM_CATEGORIES = {
     "knit_sweater":       "layers",
     "blazer":             "layers",
     "light_jacket":       "layers",
+    "warm_coat":          "layers",
     "compact_umbrella":   "extras",
     "sunglasses":         "extras",
     "sunscreen":          "extras",
@@ -272,6 +293,11 @@ ITEM_ICONS = {
     "linen_trousers":     "ti-layout-bottombar",
     "tailored_trousers":  "ti-layout-bottombar",
     "midi_skirt":         "ti-layout-bottombar",
+    "tights":             "ti-layout-bottombar",
+    "summer_dress":       "ti-hanger",
+    "wrap_dress":         "ti-hanger",
+    "shirt_dress":        "ti-hanger",
+    "knit_dress":         "ti-hanger",
     "quick_dry_trousers": "ti-layout-bottombar",
     "sandals":            "ti-shoe",
     "loafers":            "ti-shoe",
@@ -279,6 +305,7 @@ ITEM_ICONS = {
     "trainers":           "ti-shoe",
     "oxford_shoes":       "ti-shoe",
     "heels":              "ti-shoe",
+    "flats":              "ti-shoe",
     "ankle_boots":        "ti-shoe",
     "boots":              "ti-shoe",
     "light_overshirt":    "ti-shirt-sport",
@@ -286,6 +313,7 @@ ITEM_ICONS = {
     "knit_sweater":       "ti-shirt-sport",
     "blazer":             "ti-shirt-sport",
     "light_jacket":       "ti-jacket",
+    "warm_coat":          "ti-jacket",
     "compact_umbrella":   "ti-umbrella",
     "sunglasses":         "ti-sunglasses",
     "sunscreen":          "ti-droplet",
@@ -366,7 +394,7 @@ def apply_weather_modifiers(
 
     # Evening temperature drop modifier which adds a jacket note if the user is open to layering and there is no jacket already in the outfit.
     evening_drop = signal.get("evening_drop_c", 0)
-    has_jacket = any(k in items for k in ("light_jacket", "blazer", "knit_sweater"))
+    has_jacket = any(k in items for k in ("light_jacket", "blazer", "knit_sweater", "warm_coat"))
 
     if (
             evening_drop > 6
@@ -390,6 +418,20 @@ def apply_weather_modifiers(
 
 # Layer 4 - Context modifiers
 
+# Items swapped out under the user's "Modest dress" preference
+MODEST_REMOVE = {
+    "shorts", "chino_shorts", "linen_shorts", "quick_dry_shorts",
+    "sleeveless_top", "summer_dress",
+}
+
+# Conservative destinations are stricter: also no sandals or skirts
+CONSERVATIVE_REMOVE = MODEST_REMOVE | {"sandals", "midi_skirt"}
+
+
+def profile_context_flags(profile: dict) -> dict:
+    """Context flags that come from the user's own preferences."""
+    return {"modest": True} if profile.get("modest_dress") else {}
+
 def apply_context_modifiers(
         items: list[str],
         context_flags: dict,
@@ -397,22 +439,33 @@ def apply_context_modifiers(
 ) -> tuple[list[str], list[str]]:
     items = list(items)
 
-    # Conservative dress flag removes items that expose skin regardless of weather. takes priority over all weather-driven suggestions.
-    if context_flags.get("conservative"):
-        removed = {"shorts", "chino_shorts", "linen_shorts", "quick_dry_shorts",
-                   "sandals", "sleeveless_top", "midi_skirt"}
+    # Covered-dress rules, regardless of weather. They take priority over all weather-driven suggestions.
+    #   conservative: set per trip destination (dress codes); strictest, and adds a note
+    #   modest:       the user's own "Modest dress" preference; covers legs and shoulders
+    conservative = context_flags.get("conservative")
+    modest       = context_flags.get("modest")
+    if conservative or modest:
+        removed = CONSERVATIVE_REMOVE if conservative else MODEST_REMOVE
         before = len(items)
         items = [i for i in items if i not in removed]
-        if len(items) < before:
+        if conservative and len(items) < before:
             notes.append(
                 "Conservative dress norms at this destination "
                 "- covered legs and shoulders advised"
             )
-        # Ensure covered alternatives are present
-        if not any(i in items for i in ("chinos", "slim_trousers", "dress_trousers",
-                                        "linen_trousers", "tailored_trousers",
-                                        "quick_dry_trousers", "slim_jeans")):
+        # Ensure covered alternatives are present. A covered dress (e.g. a
+        # wrap or shirt dress) already covers the legs, so no trousers needed.
+        has_dress = any(ITEM_CATEGORIES.get(i) == "dresses" for i in items)
+        if not has_dress and not any(i in items for i in ("chinos", "slim_trousers", "dress_trousers",
+                                                          "linen_trousers", "tailored_trousers",
+                                                          "quick_dry_trousers", "slim_jeans")):
             items.append("chinos")
+        # If removing a dress left no top, add one
+        if not has_dress and not any(ITEM_CATEGORIES.get(i) == "tops" for i in items):
+            items.append("blouse")
+        # If removing sandals left no shoes, add closed ones
+        if not any(ITEM_CATEGORIES.get(i) == "shoes" for i in items):
+            items.append("loafers")
 
     # High altitude flag which adds protective items for stronger UV and drier air above 2500m.
     if context_flags.get("high_altitude"):
@@ -476,6 +529,7 @@ LAUNDRY_MULTIPLIERS = {
 MAX_QUANTITIES = {
     "tops":    5,
     "bottoms": 4,
+    "dresses": 3,
     "layers":  2,
     "shoes":   2,
     "extras":  1,
@@ -551,8 +605,8 @@ def get_outfit(signal: dict, profile: Optional[dict] = None) -> dict:
     # Layer 3 - weather modifiers
     item_keys, notes = apply_weather_modifiers(item_keys, signal, profile)
 
-    # Layer 4 - context modifiers (daily outfit: no context flags)
-    item_keys, notes = apply_context_modifiers(item_keys, {}, notes)
+    # Layer 4 - context modifiers (daily outfit: only the user's own preferences)
+    item_keys, notes = apply_context_modifiers(item_keys, profile_context_flags(profile), notes)
 
     # Layer 5 - trip mode (daily outfit: always regular)
     item_keys, notes = apply_trip_mode(item_keys, "regular", "some", 1, notes)
@@ -603,7 +657,7 @@ def build_packing_list(
 
     for leg in legs:
         forecast       = leg.get("forecast", [])
-        context_flags  = leg.get("context_flags", {})
+        context_flags  = {**(leg.get("context_flags") or {}), **profile_context_flags(profile)}
         leg_id         = leg.get("id")
         duration_days  = leg.get("duration_days", 1)
 

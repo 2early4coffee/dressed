@@ -1,3 +1,18 @@
+"""
+tests/test_advisor.py
+---------------------
+Unit tests for app/core/advisor.py
+
+Tests cover all five layers independently and the combined
+get_outfit() and build_packing_list() entry points.
+
+No real API calls. No database. No Flask app context needed.
+
+Run with: pytest tests/test_advisor.py -v
+
+Author: Walter Roy Odoyo
+"""
+
 import pytest
 from unittest.mock import patch
 
@@ -19,11 +34,14 @@ from app.core.advisor import (
     BACKPACKING_SUBS,
 )
 
+
+# ---------------------------------------------------------------------------
 # Fixtures
+# ---------------------------------------------------------------------------
 
 @pytest.fixture
 def clear_signal():
-    # Clear sunny day - 26C, no rain, high UV.
+    """Clear sunny day -- 26C, no rain, high UV."""
     return {
         "date":           "2026-07-14",
         "temp_c":          26.0,
@@ -47,7 +65,7 @@ def clear_signal():
 
 @pytest.fixture
 def rainy_signal():
-    # Rainy overcast day - 19C, 80% rain, low UV.
+    """Rainy overcast day -- 19C, 80% rain, low UV."""
     return {
         "date":           "2026-07-15",
         "temp_c":          19.0,
@@ -71,7 +89,7 @@ def rainy_signal():
 
 @pytest.fixture
 def hot_humid_signal():
-    # Hot humid coastal day - 32C, Mombasa-style.
+    """Hot humid coastal day -- 32C, Mombasa-style."""
     return {
         "date":           "2026-07-16",
         "temp_c":          32.0,
@@ -95,7 +113,7 @@ def hot_humid_signal():
 
 @pytest.fixture
 def cold_signal():
-    # Cold evening - 8C, Kampala highlands style.
+    """Cold evening -- 8C, Kampala highlands style."""
     return {
         "date":           "2026-07-17",
         "temp_c":           8.0,
@@ -167,7 +185,7 @@ def womenswear_profile():
 
 @pytest.fixture
 def layering_profile():
-    # Profile that is open to layering - evening drop triggers jacket.
+    """Profile that is open to layering -- evening drop triggers jacket."""
     return {
         "temp_sensitivity":   "neutral",
         "wardrobe_pref":      "neutral",
@@ -177,7 +195,10 @@ def layering_profile():
         "default_activities": [],
     }
 
-# Layer 1 - Temperature tier
+
+# ---------------------------------------------------------------------------
+# Layer 1 -- Temperature tier
+# ---------------------------------------------------------------------------
 
 class TestGetTempTier:
 
@@ -209,22 +230,22 @@ class TestGetTempTier:
         assert get_temp_tier(10, "neutral") == "cool"
 
     def test_warm_sensitivity_shifts_tier_down(self):
-        # 23C with warm sensitivity > adjusted 21C > "warm" not "warm"
-        # 23C neutral > "warm", 23C warm_user > 23-2=21 > still "warm"
-        # Use a border case: 24C with warm > 22C > "warm"
+        # 23C with warm sensitivity -> adjusted 21C -> "warm" not "warm"
+        # 23C neutral -> "warm", 23C warm_user -> 23-2=21 -> still "warm"
+        # Use a border case: 24C with warm -> 22C -> "warm"
         assert get_temp_tier(24, "warm") == "warm"
 
     def test_warm_sensitivity_at_border(self):
-        # 24C neutral > "warm". 24C warm_user > 22C > "warm" (at boundary)
-        # 23C warm_user > 21C > "mild"
+        # 24C neutral -> "warm". 24C warm_user -> 22C -> "warm" (at boundary)
+        # 23C warm_user -> 21C -> "mild"
         assert get_temp_tier(23, "warm") == "mild"
 
     def test_cold_sensitivity_shifts_tier_up(self):
-        # 21C cold_user > 23C > "warm"
+        # 21C cold_user -> 23C -> "warm"
         assert get_temp_tier(21, "cold") == "warm"
 
     def test_cold_sensitivity_at_border(self):
-        # 20C neutral > "mild". 20C cold_user > 22C > "warm"
+        # 20C neutral -> "mild". 20C cold_user -> 22C -> "warm"
         assert get_temp_tier(20, "cold") == "warm"
 
     def test_very_hot(self):
@@ -234,25 +255,27 @@ class TestGetTempTier:
         assert get_temp_tier(-5, "neutral") == "cold"
 
     def test_unknown_sensitivity_defaults_to_neutral(self):
-        # Unknown sensitivity should not crash - offset defaults to 0
+        # Unknown sensitivity should not crash -- offset defaults to 0
         assert get_temp_tier(24, "unknown") == "warm"
 
     @pytest.mark.parametrize("temp,sensitivity,expected", [
         (32, "neutral", "hot"),
         (32, "warm",    "hot"),
         (32, "cold",    "hot"),
-        (28, "warm",    "warm"),   # 28-2=26 > "warm"
-        (28, "cold",    "hot"),    # 28+2=30 > "hot"
+        (28, "warm",    "warm"),   # 28-2=26 -> "warm"
+        (28, "cold",    "hot"),    # 28+2=30 -> "hot"
         (16, "neutral", "mild"),
-        (16, "warm",    "cool"),   # 16-2=14 > "cool"
-        (16, "cold",    "mild"),   # 16+2=18 > "mild"
-        (10, "warm",    "cold"),   # 10-2=8 > "cold"
+        (16, "warm",    "cool"),   # 16-2=14 -> "cool"
+        (16, "cold",    "mild"),   # 16+2=18 -> "mild"
+        (10, "warm",    "cold"),   # 10-2=8 -> "cold"
     ])
     def test_parametrized_tiers(self, temp, sensitivity, expected):
         assert get_temp_tier(temp, sensitivity) == expected
 
 
-# Layer 2 - Base outfit matrix
+# ---------------------------------------------------------------------------
+# Layer 2 -- Base outfit matrix
+# ---------------------------------------------------------------------------
 
 class TestGetBaseOutfit:
 
@@ -280,7 +303,7 @@ class TestGetBaseOutfit:
         assert has_layer
 
     def test_all_items_have_display_names(self, neutral_profile):
-        #Every item key in the matrix must have a display name.
+        """Every item key in the matrix must have a display name."""
         for key in get_base_outfit("hot", neutral_profile):
             assert key in ITEM_DISPLAY_NAMES or key in ITEM_CATEGORIES, \
                 f"Item key '{key}' has no display name or category"
@@ -291,14 +314,14 @@ class TestGetBaseOutfit:
             assert len(result) > 0, f"Empty outfit for tier '{tier}'"
 
     def test_fallback_for_unknown_combination(self):
-        #Unknown combination should not raise - returns a fallback.
+        """Unknown combination should not raise -- returns a fallback."""
         profile = {**DEFAULT_PROFILE, "style_pref": "unknown", "wardrobe_pref": "unknown"}
         result = get_base_outfit("hot", profile)
         assert isinstance(result, list)
         assert len(result) > 0
 
     def test_returns_copy_not_original(self, neutral_profile):
-        #Modifying the returned list should not affect BASE_OUTFITS.
+        """Modifying the returned list should not affect BASE_OUTFITS."""
         result = get_base_outfit("hot", neutral_profile)
         original_len = len(result)
         result.append("extra_item")
@@ -306,7 +329,9 @@ class TestGetBaseOutfit:
         assert len(result2) == original_len
 
 
-# Layer 3 - Weather modifiers
+# ---------------------------------------------------------------------------
+# Layer 3 -- Weather modifiers
+# ---------------------------------------------------------------------------
 
 class TestApplyWeatherModifiers:
 
@@ -323,7 +348,7 @@ class TestApplyWeatherModifiers:
         assert "compact_umbrella" not in items
 
     def test_rain_not_duplicated(self, rainy_signal, neutral_profile):
-        #If umbrella already in list, should not be added twice.
+        """If umbrella already in list, should not be added twice."""
         items, _ = apply_weather_modifiers(
             ["compact_umbrella"], rainy_signal, neutral_profile
         )
@@ -351,7 +376,7 @@ class TestApplyWeatherModifiers:
         assert "light_jacket" in items
 
     def test_evening_drop_minimal_layering_no_jacket(self, clear_signal, neutral_profile):
-        # neutral_profile has layering_pref = "minimal" - no jacket from drop
+        # neutral_profile has layering_pref = "minimal" -- no jacket from drop
         items, _ = apply_weather_modifiers([], clear_signal, neutral_profile)
         # Jacket should NOT be added when layering_pref is minimal
         assert "light_jacket" not in items
@@ -380,7 +405,10 @@ class TestApplyWeatherModifiers:
         _, notes = apply_weather_modifiers([], windy_signal, neutral_profile)
         assert any("wind" in n.lower() for n in notes)
 
-# Layer 4 - Context modifiers
+
+# ---------------------------------------------------------------------------
+# Layer 4 -- Context modifiers
+# ---------------------------------------------------------------------------
 
 class TestApplyContextModifiers:
 
@@ -400,7 +428,7 @@ class TestApplyContextModifiers:
         assert any("conservative" in n.lower() or "covered" in n.lower() for n in notes)
 
     def test_conservative_adds_trousers_if_none(self):
-        #If conservative removes all bottoms, chinos should be added.
+        """If conservative removes all bottoms, chinos should be added."""
         items = ["fitted_tee", "shorts"]
         result, _ = apply_context_modifiers(items, {"conservative": True}, [])
         has_trousers = any(k in result for k in (
@@ -459,7 +487,10 @@ class TestApplyContextModifiers:
         apply_context_modifiers(original, {"conservative": True}, [])
         assert original == ["fitted_tee", "shorts", "sandals"]
 
-# Layer 5 - Trip-mode modifier
+
+# ---------------------------------------------------------------------------
+# Layer 5 -- Trip-mode modifier
+# ---------------------------------------------------------------------------
 
 class TestApplyTripMode:
 
@@ -507,7 +538,10 @@ class TestApplyTripMode:
         apply_trip_mode(original, "backpacking", "some", 5, [])
         assert original == ["linen_shirt", "chinos"]
 
+
+# ---------------------------------------------------------------------------
 # Scale quantity
+# ---------------------------------------------------------------------------
 
 class TestScaleQuantity:
 
@@ -522,17 +556,17 @@ class TestScaleQuantity:
 
     def test_tops_scale_with_duration_no_laundry(self):
         qty = scale_quantity("fitted_tee", 1, 7, "none", "regular")
-        # 7 * 1.0 = 7 > capped at 5
+        # 7 * 1.0 = 7 -> capped at 5
         assert qty == 5
 
     def test_tops_scale_with_laundry_some(self):
         qty = scale_quantity("fitted_tee", 1, 7, "some", "regular")
-        # 7 * 0.5 = 3.5 > ceil = 4
+        # 7 * 0.5 = 3.5 -> ceil = 4
         assert qty == 4
 
     def test_tops_daily_laundry_minimum(self):
         qty = scale_quantity("fitted_tee", 1, 7, "daily", "regular")
-        # 7 * 0.3 = 2.1 > ceil = 3, min 1
+        # 7 * 0.3 = 2.1 -> ceil = 3, min 1
         assert qty >= 1
         assert qty <= 3
 
@@ -545,7 +579,10 @@ class TestScaleQuantity:
         merino_qty  = scale_quantity("merino_tee",  1, 7, "some", "backpacking")
         assert merino_qty <= regular_qty
 
+
+# ---------------------------------------------------------------------------
 # Conflict resolution
+# ---------------------------------------------------------------------------
 
 class TestResolveConflicts:
 
@@ -568,7 +605,10 @@ class TestResolveConflicts:
         result, _ = resolve_conflicts(items, {}, [])
         assert result == items
 
+
+# ---------------------------------------------------------------------------
 # build_item_dict
+# ---------------------------------------------------------------------------
 
 class TestBuildItemDict:
 
@@ -618,7 +658,10 @@ class TestBuildItemDict:
         assert result["item_name"] == "Some Unknown Item"
 
 
+# ---------------------------------------------------------------------------
 # get_outfit -- combined entry point
+# ---------------------------------------------------------------------------
+
 class TestGetOutfit:
 
     def test_returns_dict(self, clear_signal, neutral_profile):
@@ -640,13 +683,13 @@ class TestGetOutfit:
             assert "item_key" in item
 
     def test_tier_correct_for_clear_signal(self, clear_signal, neutral_profile):
-        # 26C neutral > "warm"
+        # 26C neutral -> "warm"
         result = get_outfit(clear_signal, neutral_profile)
         assert result["tier"] == "warm"
 
     def test_outfit_key_format(self, clear_signal, neutral_profile):
         result = get_outfit(clear_signal, neutral_profile)
-        # outfit_key will be "tier_style"
+        # outfit_key should be "tier_style"
         assert "_" in result["outfit_key"]
 
     def test_rainy_day_uses_rainy_outfit_key(self, rainy_signal, neutral_profile):
@@ -659,7 +702,7 @@ class TestGetOutfit:
         assert len(result["items"]) > 0
 
     def test_warm_sensitivity_changes_tier(self, neutral_profile):
-        # 23C with warm sensitivity > tier should be "mild" not "warm"
+        # 23C with warm sensitivity -> tier should be "mild" not "warm"
         signal = {"temp_c": 23.0, "temp_min_c": 15.0, "feels_like_c": 22.0,
                   "rain_prob": 0.1, "wind_kph": 10.0, "uv_index": 4.0,
                   "humidity_pct": 50, "evening_drop_c": 8.0,
@@ -671,7 +714,7 @@ class TestGetOutfit:
         assert result["tier"] == "mild"
 
     def test_cold_sensitivity_changes_tier(self, neutral_profile):
-        # 20C cold sensitivity > 22C > "warm"
+        # 20C cold sensitivity -> 22C -> "warm"
         signal = {"temp_c": 20.0, "temp_min_c": 14.0, "feels_like_c": 19.0,
                   "rain_prob": 0.1, "wind_kph": 10.0, "uv_index": 4.0,
                   "humidity_pct": 55, "evening_drop_c": 6.0,
@@ -705,7 +748,10 @@ class TestGetOutfit:
         item_keys = [i["item_key"] for i in result["items"]]
         assert "blouse" in item_keys or "cotton_top" in item_keys
 
-# build_packing_list - integration test
+
+# ---------------------------------------------------------------------------
+# build_packing_list -- integration test
+# ---------------------------------------------------------------------------
 
 class TestBuildPackingList:
 
@@ -747,7 +793,7 @@ class TestBuildPackingList:
             assert "sort_order"       in item
 
     def test_multi_leg_merges_common_items(self, clear_signal, cold_signal, neutral_profile):
-        #Items needed in multiple legs should appear once with multiple dest_legs.
+        """Items needed in multiple legs should appear once with multiple dest_legs."""
         legs = [
             self._make_leg(1, "Mombasa", [clear_signal]),
             self._make_leg(2, "Kampala", [cold_signal]),
@@ -763,11 +809,11 @@ class TestBuildPackingList:
         keys = [item["item_key"] for item in result]
         assert len(keys) == len(set(keys)), "Duplicate item keys found in merged list"
 
-    def test_multi_leg_dest_legs_tagged(self, clear_signal, neutral_profile):
-        #An item needed in both legs should have both leg IDs in dest_legs.
+    def test_multi_leg_dest_legs_tagged(self, clear_signal, cold_signal, neutral_profile):
+        """An item needed in both legs should have both leg IDs in dest_legs."""
         legs = [
-            self._make_leg(1, "Nairobi", [clear_signal]),
-            self._make_leg(2, "Mombasa", [clear_signal]),
+            self._make_leg(1, "Mombasa", [clear_signal]),
+            self._make_leg(2, "Kampala", [cold_signal]),
         ]
         config = {
             "trip_mode": "regular", "bag_type": "carry_on",
@@ -781,7 +827,7 @@ class TestBuildPackingList:
         assert len(multi_leg_items) > 0, "Expected some items to span multiple legs"
 
     def test_conservative_leg_removes_shorts(self, hot_humid_signal, neutral_profile):
-        #Conservative context flag should remove shorts from that leg.
+        """Conservative context flag should remove shorts from that leg."""
         legs = [self._make_leg(1, "Mombasa", [hot_humid_signal],
                                context_flags={"conservative": True})]
         config = {
@@ -829,7 +875,7 @@ class TestBuildPackingList:
         assert result == []
 
     def test_leg_with_empty_forecast_skipped(self, neutral_profile):
-        #Legs with no forecast data should be skipped gracefully.
+        """Legs with no forecast data should be skipped gracefully."""
         legs = [{"id": 1, "leg_order": 1, "city": "Unknown",
                  "duration_days": 3, "forecast": [], "context_flags": {}}]
         config = {
@@ -860,3 +906,155 @@ class TestBuildPackingList:
         result = build_packing_list(legs, neutral_profile, config)
         sort_orders = [item["sort_order"] for item in result]
         assert sort_orders == sorted(sort_orders)
+
+
+# ---------------------------------------------------------------------------
+# Wardrobe matrix rules (clothing review, December 2026)
+# ---------------------------------------------------------------------------
+
+TIERS  = ("hot", "warm", "mild", "cool", "cold")
+STYLES = ("casual", "smart_casual", "formal")
+
+
+def _cats(items):
+    return [ITEM_CATEGORIES.get(i) for i in items]
+
+
+class TestWardrobeMatrix:
+
+    def test_every_combination_exists(self):
+        for tier in TIERS:
+            for style in STYLES:
+                for wardrobe in ("neutral", "menswear", "womenswear", "both"):
+                    assert (tier, style, wardrobe) in BASE_OUTFITS
+
+    def test_every_outfit_is_complete(self):
+        """Top + bottom (or a dress) + shoes in every outfit."""
+        for key, items in BASE_OUTFITS.items():
+            cats = _cats(items)
+            has_dress = "dresses" in cats
+            assert has_dress or "tops" in cats, f"{key} has no top"
+            assert has_dress or "bottoms" in cats, f"{key} has no bottom"
+            assert "shoes" in cats, f"{key} has no shoes"
+
+    def test_every_item_has_metadata(self):
+        for items in BASE_OUTFITS.values():
+            for key in items:
+                assert key in ITEM_DISPLAY_NAMES, key
+                assert key in ITEM_CATEGORIES, key
+
+    def test_mix_of_both_is_really_a_mix(self):
+        """'A mix of both' must differ from menswear and from no preference."""
+        for tier in TIERS:
+            for style in STYLES:
+                both = BASE_OUTFITS[(tier, style, "both")]
+                assert both != BASE_OUTFITS[(tier, style, "menswear")]
+                assert both != BASE_OUTFITS[(tier, style, "neutral")]
+
+    def test_no_preference_avoids_menswear_coded_pieces(self):
+        coded = {"dress_shirt", "light_dress_shirt", "dress_trousers", "oxford_shoes"}
+        for tier in TIERS:
+            for style in STYLES:
+                assert not coded & set(BASE_OUTFITS[(tier, style, "neutral")])
+
+    def test_heels_only_in_warm_weather(self):
+        for (tier, _, _), items in BASE_OUTFITS.items():
+            if "heels" in items:
+                assert tier in ("hot", "warm")
+
+    def test_closed_shoes_when_cool_or_cold(self):
+        for (tier, _, _), items in BASE_OUTFITS.items():
+            if tier in ("cool", "cold"):
+                assert not {"heels", "flats", "sandals"} & set(items)
+
+    def test_cold_outfits_include_warm_coat(self):
+        for (tier, _, _), items in BASE_OUTFITS.items():
+            if tier == "cold":
+                assert "warm_coat" in items
+
+    def test_womenswear_includes_dresses(self):
+        dress_outfits = [
+            k for k, items in BASE_OUTFITS.items()
+            if k[2] == "womenswear" and "dresses" in _cats(items)
+        ]
+        assert len(dress_outfits) >= 3
+
+
+class TestDressesConservative:
+
+    def test_conservative_removes_summer_dress_and_fills_gaps(self):
+        result, _ = apply_context_modifiers(["summer_dress", "sandals"], {"conservative": True}, [])
+        cats = _cats(result)
+        assert "summer_dress" not in result
+        assert "tops" in cats and "bottoms" in cats and "shoes" in cats
+
+    def test_conservative_keeps_covered_dress_without_adding_trousers(self):
+        result, _ = apply_context_modifiers(["wrap_dress", "flats"], {"conservative": True}, [])
+        assert result == ["wrap_dress", "flats"]
+
+    def test_conservative_replaces_sandals_with_closed_shoes(self):
+        result, _ = apply_context_modifiers(["lightweight_tee", "shorts", "sandals"], {"conservative": True}, [])
+        assert "shoes" in _cats(result)
+
+
+class TestDressQuantities:
+
+    def test_dresses_scale_with_trip_length_and_cap(self):
+        assert scale_quantity("summer_dress", 1, 7, "none", "regular") == 3
+        assert scale_quantity("summer_dress", 1, 2, "none", "regular") == 2
+
+
+# ---------------------------------------------------------------------------
+# Modest dress preference
+# ---------------------------------------------------------------------------
+
+def _hot_signal():
+    return {
+        "date": "2026-12-14", "temp_c": 31, "temp_min_c": 23, "feels_like_c": 31,
+        "rain_prob": 0.0, "wind_kph": 5, "uv_index": 3, "humidity_pct": 40,
+        "condition": "clear", "condition_emoji": "", "evening_drop_c": 3,
+        "altitude_m": 0, "is_rainy_day": False,
+    }
+
+
+class TestModestDress:
+
+    def test_default_profile_is_not_modest(self):
+        assert DEFAULT_PROFILE["modest_dress"] is False
+
+    def test_modest_swaps_shorts_for_trousers(self):
+        profile = {**DEFAULT_PROFILE, "style_pref": "casual", "modest_dress": True}
+        keys = [i["item_key"] for i in get_outfit(_hot_signal(), profile)["items"]]
+        assert not {"shorts", "chino_shorts", "linen_shorts"} & set(keys)
+        assert "bottoms" in [ITEM_CATEGORIES.get(k) for k in keys]
+
+    def test_modest_swaps_summer_dress(self):
+        profile = {**DEFAULT_PROFILE, "style_pref": "casual",
+                   "wardrobe_pref": "womenswear", "modest_dress": True}
+        keys = [i["item_key"] for i in get_outfit(_hot_signal(), profile)["items"]]
+        assert "summer_dress" not in keys
+        cats = [ITEM_CATEGORIES.get(k) for k in keys]
+        assert "tops" in cats and "bottoms" in cats and "shoes" in cats
+
+    def test_modest_keeps_sandals_and_covered_dresses(self):
+        result, notes = apply_context_modifiers(["wrap_dress", "sandals"], {"modest": True}, [])
+        assert result == ["wrap_dress", "sandals"]
+        assert notes == []
+
+    def test_modest_adds_no_destination_note(self):
+        _, notes = apply_context_modifiers(["fitted_tee", "shorts", "sandals"], {"modest": True}, [])
+        assert not any("destination" in n.lower() for n in notes)
+
+    def test_without_modest_shorts_stay(self):
+        profile = {**DEFAULT_PROFILE, "style_pref": "casual"}
+        keys = [i["item_key"] for i in get_outfit(_hot_signal(), profile)["items"]]
+        assert "shorts" in keys
+
+    def test_modest_applies_to_packing_lists(self):
+        profile = {**DEFAULT_PROFILE, "style_pref": "casual", "modest_dress": True}
+        legs = [{"id": 1, "forecast": [_hot_signal()], "context_flags": {}, "duration_days": 4}]
+        items = build_packing_list(legs, profile, {"trip_mode": "regular",
+                                                   "laundry_access": "some",
+                                                   "bag_type": "carry_on"})
+        keys = [i["item_key"] for i in items]
+        assert not {"shorts", "chino_shorts", "linen_shorts"} & set(keys)
